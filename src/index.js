@@ -5,6 +5,7 @@ import * as TWEEN from '@tweenjs/tween.js';
 import { mouse, path, two } from './common.js';
 import palette from './animations/palette.js';
 import animations from './animations/index.js';
+import { sequencer } from './sequencer.js';
 
 // Background
 import './animations/change.js';
@@ -99,7 +100,16 @@ $(() => {
 
   function initialize() {
     two.appendTo($container[0]);
-    animations.updateAudio();
+    animations.updateAudio().then(() => {
+      // Wire sequencer once audio is ready
+      if (window.PatatapSequencer) {
+        window.PatatapSequencer.setTrigger(trigger);
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          window.PatatapSequencer.setAudioContext(ctx);
+        } catch (e) {}
+      }
+    });
 
     $('#embed-button').click((e) => {
       e.preventDefault();
@@ -242,9 +252,6 @@ $(() => {
           case 77:
             index = '2,6';
             break;
-          // case 188:
-          //   index = '2,7';
-          //   break;
         }
 
         trigger(index);
@@ -743,6 +750,11 @@ $(() => {
           trigger: hash,
         });
       }
+    }
+
+    // Notify sequencer of user input for recording (only real user triggers)
+    if (window.PatatapSequencer && !silent && hash) {
+      window.PatatapSequencer.onUserTrigger(hash);
     }
 
     if (!onMIDISuccess.receiving && onMIDISuccess.dispatch) {
